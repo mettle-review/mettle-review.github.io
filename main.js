@@ -11,7 +11,7 @@
   /* ---------------- Signup ----------------
      Set this to your form backend (Formspree, Tally, your own API) before launch.
      Until it is set, the form says plainly that signup isn't connected. It never fakes success. */
-  var SIGNUP_ENDPOINT = "";
+  var SIGNUP_ENDPOINT = "https://formspree.io/f/xdeevgvv";
 
   $$("[data-signup]").forEach(function (form) {
     var input = $("input[type=email]", form);

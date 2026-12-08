@@ -5,6 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 rm -rf dist && mkdir dist
 cp index.html dist/
+cp -R assets dist/
 npx -y esbuild@0.25 styles.css --minify --outfile=dist/styles.css --log-level=warning
 npx -y esbuild@0.25 main.js --minify --outfile=dist/main.js --log-level=warning
 # warroom.js imports "three" through the page's import map, so keep those imports external.

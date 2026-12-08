@@ -3,426 +3,491 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mettle: merge with confidence without reading every PR yourself</title>
-<meta name="description" content="Mettle is a GitHub App that reviews pull requests like a staff engineer. It runs your code in a sandbox, backs serious bugs with a failing test, and says plainly when a PR should not merge.">
-<meta name="theme-color" content="#EEF1EC">
+<title>Mettle · Nothing merges on a check it didn't earn</title>
+<meta name="description" content="Mettle reviews pull requests on GitHub and in Claude Code. It runs your branch, tries to prove every finding wrong, backs serious bugs with a failing test, and says what it did not check.">
+<meta name="theme-color" content="#1D2A6E">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Mettle">
-<meta property="og:description" content="Code review that runs your code, questions the PR, verifies its own findings, and tells you whether the change deserves to merge.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='7' fill='%231B2421'/%3E%3Cpath d='M7 13.5l4 4 8-9' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta property="og:title" content="Mettle · Nothing merges on a check it didn't earn">
+<meta property="og:description" content="Code review that runs your branch, tries to prove every finding wrong, and gives one verdict.">
+<meta property="og:image" content="assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ibm-plex-sans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Schibsted+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script>
-  // "js" = scripting on. "anim" = hero is about to be animated; main.js clears it if GSAP never arrives.
-  (function (d) {
-    d.classList.add("js");
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      d.classList.add("anim");
-      setTimeout(function () { if (!window.__srMotion) d.classList.remove("anim"); }, 3500);
-    }
-  })(document.documentElement);
-</script>
+<script>document.documentElement.classList.add("js");</script>
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<!-- Stamp erosion used by the War Room verdict (unchanged from v4). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="struck"><feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="1" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.75 1.3"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
+<svg style="display:none" aria-hidden="true"><symbol id="drop" viewBox="8 8 84 84"><path fill="currentColor" d="M21.00 52.84 L21.33 52.64 L21.65 52.43 L21.97 52.23 L22.29 52.02 L22.62 51.80 L22.94 51.58 L23.26 51.37 L23.58 51.14 L23.90 50.92 L24.22 50.69 L24.54 50.46 L24.86 50.22 L25.19 49.98 L25.51 49.74 L25.84 49.50 L26.17 49.25 L26.50 49.00 L26.83 48.75 L27.17 48.49 L27.51 48.23 L27.85 47.96 L28.20 47.70 L28.55 47.42 L28.90 47.15 L29.26 46.87 L29.63 46.59 L29.99 46.30 L30.37 46.01 L30.74 45.71 L31.13 45.41 L31.52 45.11 L31.91 44.80 L32.32 44.49 L32.72 44.18 L33.14 43.86 L33.56 43.53 L33.99 43.21 L34.43 42.87 L34.87 42.54 L35.32 42.20 L35.79 41.85 L36.26 41.50 L36.73 41.14 L37.22 40.78 L37.72 40.42 L38.22 40.05 L38.74 39.68 L39.27 39.30 L39.80 38.91 L40.35 38.53 L40.91 38.13 L41.48 37.73 L42.06 37.33 L42.65 36.92 L43.25 36.51 L43.87 36.09 L44.49 35.66 L45.13 35.23 L45.79 34.80 L46.45 34.35 L47.13 33.91 L47.83 33.46 L48.53 33.00 L49.25 32.54 L49.99 32.07 L50.74 31.59 L51.50 31.11 L52.28 30.62 L53.08 30.13 L53.89 29.63 L54.71 29.13 L55.56 28.62 L56.42 28.10 L57.29 27.58 L58.18 27.05 L59.09 26.52 L60.02 25.98 L60.96 25.43 L61.92 24.88 L62.90 24.31 L65.80 27.16 L65.03 27.93 L64.30 28.70 L63.58 29.48 L62.89 30.25 L62.23 31.03 L61.59 31.80 L60.97 32.58 L60.38 33.36 L59.81 34.13 L59.26 34.91 L58.73 35.69 L58.23 36.46 L57.74 37.24 L57.28 38.02 L56.83 38.79 L56.41 39.56 L56.00 40.34 L55.61 41.11 L55.24 41.87 L54.89 42.64 L54.55 43.41 L54.23 44.17 L53.93 44.93 L53.64 45.69 L53.37 46.45 L53.11 47.20 L52.86 47.95 L52.63 48.69 L52.41 49.44 L52.21 50.18 L52.02 50.91 L51.83 51.65 L51.66 52.37 L51.50 53.10 L51.35 53.82 L51.21 54.53 L51.08 55.24 L50.96 55.95 L50.84 56.64 L50.74 57.34 L50.64 58.03 L50.55 58.71 L50.46 59.39 L50.38 60.06 L50.31 60.72 L50.24 61.38 L50.17 62.04 L50.11 62.68 L50.05 63.32 L50.00 63.95 L49.94 64.58 L49.89 65.19 L49.84 65.80 L49.80 66.40 L49.75 67.00 L49.70 67.58 L49.65 68.16 L49.60 68.72 L49.55 69.28 L49.50 69.84 L49.45 70.38 L49.39 70.91 L49.33 71.43 L49.27 71.95 L49.20 72.45 L49.12 72.94 L49.05 73.43 L48.96 73.90 L48.87 74.36 L48.77 74.81 L48.67 75.26 L48.56 75.69 L48.44 76.10 L48.31 76.51 L48.17 76.91 L48.02 77.29 L47.87 77.67 L47.70 78.03 L47.52 78.38 L47.33 78.71 A19 19 0 1 1 21.00 52.84Z M68.08 21.42 L69.25 20.77 L70.45 20.12 L71.67 19.46 L72.91 18.80 L74.17 18.12 L75.46 17.44 L76.78 16.75 L78.12 16.05 L79.48 15.34 L80.87 14.63 L82.28 13.91 L83.72 13.17 L85.19 12.43 L86.68 11.68 L87.32 12.32 L85.84 13.07 L84.39 13.83 L82.99 14.60 L81.62 15.37 L80.30 16.15 L79.01 16.93 L77.76 17.72 L76.55 18.51 L75.38 19.30 L74.24 20.10 L73.14 20.91 L72.07 21.71 L71.04 22.52 L70.04 23.33Z"/></symbol></svg>
 
 <header class="nav" id="top">
   <div class="wrap nav-row">
-    <a class="brand" href="#top" aria-label="Mettle home">
-      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#1B2421"/><path d="M7 13.5l4 4 8-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Mettle
-    </a>
+    <a class="brand" href="#top" aria-label="Mettle home"><svg class="brand-mark" aria-hidden="true"><use href="#drop"/></svg><span>mettle</span></a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
     <nav class="nav-links" id="nav-links" aria-label="Main">
-      <a href="#how">How it works</a>
-      <a href="#verdicts">Verdicts</a>
-      <a href="#evidence">Evidence</a>
+      <a href="#review">The review</a>
+      <a href="#steps">How it runs</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
-      <a class="nav-cta" href="#access">Request early access</a>
+      <a class="nav-cta" href="#plugin">Install free</a>
     </nav>
   </div>
 </header>
 
 <main id="main">
 
-  <!-- HERO -->
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <h1 id="hero-title">Merge with confidence without reading every PR yourself.</h1>
-        <p class="lede">You can't review every pull request the way a staff engineer would. Mettle does. It runs the branch, backs serious bugs with a failing test, and tells you when a PR shouldn't merge.</p>
-        <form class="signup" data-signup novalidate>
-          <label class="sr" for="hero-email">Work email</label>
-          <input id="hero-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com">
-          <button class="btn" type="submit">Request early access</button>
-          <p class="form-status" role="status" aria-live="polite"></p>
-        </form>
-        <p class="note">20 reviews a month free. It never merges anything.</p>
-      </div>
-
-      <figure class="specimen" id="example">
-        <div class="spec-scene">
-          <div class="pane pane-diff" aria-hidden="true">
-            <div class="pane-bar"><span>src/billing/invoice.ts</span><span>+2 −1</span></div>
-            <pre class="diff"><span class="ctx">@@ fetchInvoice(id) @@</span>
-<span class="del">- return http.get(`/invoices/${id}`)</span>
-<span class="add">+ return retry(3, () =&gt;</span>
-<span class="add">+   http.get(`/invoices/${id}`))</span></pre>
-          </div>
-          <div class="pane pane-term" aria-hidden="true">
-            <div class="pane-bar"><span>sandbox · PR #812</span><span class="live">running</span></div>
-            <pre class="term"><span>$ npm ci &amp;&amp; npm test</span>
-<span class="ok"><b data-count="412">412</b> passed, 0 failed</span>
-<span>$ exercise fetchInvoice, upstream down</span>
-<span class="bad">fetchInvoice called 9×</span></pre>
-          </div>
-          <article class="pane pane-review" aria-label="Example review of pull request 812">
-            <header class="review-head">
-              <span class="avatar" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 26 26"><path d="M6 13.5l5 5 9-10" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <strong>mettle</strong><span class="muted">reviewed #812</span>
-              <span class="pill pill-reconsider">Reconsider this PR</span>
-            </header>
-            <div class="review-body">
-              <p class="rtitle">This retry already exists one layer down.</p>
-              <p><code>src/billing/http.ts</code> retries every request 3 times with backoff. Wrapping <code>fetchInvoice</code> in another retry means a failing call now runs 9 times and holds the checkout open for about 40 seconds.</p>
-              <p>If invoices need more attempts, raise the limit in <code>http.ts</code> and close this PR.</p>
-              <div class="ran">
-                <span>ran&nbsp; npm ci &amp;&amp; npm test</span>
-                <span><b>412 passed</b>, 0 failed</span>
-                <span>upstream down: fetchInvoice called 9×</span>
-              </div>
-            </div>
-          </article>
-        </div>
-        <figcaption>Example review. Every finding names the code, what goes wrong, and the smallest fix.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- PROBLEM -->
-  <section class="problem" aria-labelledby="p-title">
-    <div class="wrap">
-      <h2 id="p-title" data-split>Your team writes more code than anyone can read</h2>
-      <div class="pgrid">
-        <p data-reveal>AI tools doubled the pull requests. Review bots answer with fifteen comments each, and people stopped reading them weeks ago.</p>
-        <p data-reveal>So you skim the diff, type LGTM, and hope nothing breaks over the weekend.</p>
-        <p class="stand" data-reveal>A change shouldn't merge just because nobody had time to question it.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRODUCT INTRO -->
-  <section class="intro band" aria-labelledby="intro-title">
-    <div class="wrap">
-      <div class="intro-top">
-        <h2 id="intro-title" data-split>Code review that runs your code and asks if the PR should exist</h2>
-        <div>
-          <p class="lede" data-reveal>Bug finders read the diff. Mettle also reads your product brief, so it can tell when the right answer is a smaller PR or none at all.</p>
-          <ul class="proof" data-reveal>
-            <li><strong>Serious bugs come with a failing test</strong><span>We run it in a sandbox before we tell you about it.</span></li>
-            <li><strong>It tries to prove itself wrong first</strong><span>In 2026 research, bug reports backed by an executed test rejected 9.7× more false positives (<a href="https://arxiv.org/pdf/2604.11950" rel="noopener">AnyPoC</a>).</span></li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- UNPUBLISHED PLACEHOLDERS (founder story + 3 testimonials were invented for layout only).
-           They stay hidden until real material exists. Remove `hidden` only after replacing the text. -->
-      <div class="placeholder-block" hidden>
-        <p>PLACEHOLDER founder story: replace with your real story.</p>
-        <p>PLACEHOLDER testimonials: replace with real quotes from Phase 1 reviewers.</p>
-      </div>
-
-      <h3 class="plan-title" id="plan-title">Your first review in three steps</h3>
-      <ol class="steps3" aria-labelledby="plan-title">
-        <li data-reveal><span class="steps3-n" aria-hidden="true">1</span><h4>Install the GitHub App</h4><p>Pick one repo to start. During early access we set it up with you.</p></li>
-        <li data-reveal><span class="steps3-n" aria-hidden="true">2</span><h4>Correct the product brief</h4><p>Mettle drafts what your product does and who it serves. Fix anything it got wrong.</p></li>
-        <li data-reveal><span class="steps3-n" aria-hidden="true">3</span><h4>Open a pull request</h4><p>Read your first review in two minutes: a verdict, the main reason, and the rest ranked.</p></li>
-      </ol>
-      <p class="promise">It never merges. 20 reviews a month are free. Uninstall any time.</p>
-    </div>
-  </section>
-
-  <!-- SIGNATURE: THE ENGINEERING WAR ROOM -->
+  <!-- OPENING: a 2 a.m. double charge, rewound to the review that would have stopped it -->
   <section class="warroom" id="how" aria-labelledby="wr-title">
-    <div class="wrap wr-intro">
-      <h2 id="wr-title" data-split>Four reviewers. One pull request. Strong opinions.</h2>
-      <p class="lede" data-reveal>Every PR gets four independent reviewers: Purpose, Architecture, Diff and Evidence. They're AI, but this is how we picture them. Scroll to watch them take apart PR #812.</p>
-    </div>
-
     <div class="wr-pin">
       <div class="wr-stage">
         <canvas id="room" aria-hidden="true"></canvas>
-        <ol class="wr-chapter" aria-hidden="true">
-          <li data-in="0"><span>Scene 1 of 5</span>Enter the meeting room</li>
-          <li data-in="15"><span>Scene 2 of 5</span>The gossip</li>
-          <li data-in="34"><span>Scene 3 of 5</span>The disagreement</li>
-          <li data-in="58"><span>Scene 4 of 5</span>The investigation</li>
-          <li data-in="82"><span>Scene 5 of 5</span>The verdict</li>
+        <div class="wr-open">
+          <h1 id="wr-title">A customer was charged twice.</h1>
+          <p class="lede">The pull request behind it merged on Friday at 4:10 p.m. Rewind. This time, Mettle reviews it first.</p>
+          <p class="wr-scroll" aria-hidden="true">Scroll to rewind <span>↓</span></p>
+        </div>
+        <a class="wr-skip" href="#product">Skip the story</a>
+
+        <p class="wr-clock" data-in="3.6" data-out="10" aria-hidden="true"><b>Sat 2:14 a.m.</b><span>rewinding</span></p>
+        <ol class="wr-cap" aria-hidden="true">
+          <li data-in="3" data-out="10">Rewind to Friday, before it&nbsp;merged.</li>
+          <li data-in="10.5" data-out="17"><small>Friday, 4:10 p.m. · not merged yet</small>PR #812: retry the charge when the gateway times&nbsp;out.</li>
+          <li data-in="17" data-out="33.5">Five senior engineers. Five different&nbsp;questions.</li>
+          <li data-in="33.5" data-out="38.5">Seven findings. Most review bots would post all&nbsp;seven.</li>
+          <li data-in="38.5" data-out="60.5">Then a Skeptic tries to break each&nbsp;one.</li>
+          <li data-in="60.5" data-out="66">Two survive. Now it runs the&nbsp;code.</li>
+          <li data-in="66" data-out="73">The same test, on this PR and on&nbsp;main.</li>
+          <li data-in="73" data-out="78.5">Fails on this PR. Passes on&nbsp;main.</li>
+          <li data-in="78.5" data-out="91.5">Then one comment lands on the&nbsp;PR.</li>
         </ol>
-        <div class="bubble" data-who="purpose" aria-hidden="true"><span class="who">Purpose</span><q></q></div>
-        <div class="bubble" data-who="architecture" aria-hidden="true"><span class="who">Architecture</span><q></q></div>
-        <div class="bubble" data-who="diff" aria-hidden="true"><span class="who">Diff</span><q></q></div>
-        <div class="bubble" data-who="evidence" aria-hidden="true"><span class="who">Evidence</span><q></q></div>
-        <div class="wr-hud" aria-hidden="true">
-          <div class="wr-hud-bar">sandbox · PR #812</div>
-          <span data-at="60">$ npm ci &amp;&amp; npm test</span>
-          <span data-at="62.5" class="ok">412 passed, 0 failed</span>
-          <span data-at="64.5">$ exercise fetchInvoice, upstream down</span>
-          <span data-at="66" class="bad">fetchInvoice called 9×</span>
-          <span data-at="73">$ npm test -- retry.spec</span>
-          <span data-at="75" class="bad">1 failing: expected 3 calls, got 9</span>
-          <b data-found></b>
+        <p class="wr-end" data-in="93" data-out="101" aria-hidden="true"><small>Saturday, 2:14 a.m.</small>Nothing&nbsp;happened.<span>One Mettle review, about 30 minutes, on every pull request.</span></p>
+
+        <div class="wr-who" data-who="purpose" aria-hidden="true"><b>Purpose</b><small>engineering lead</small><q></q></div>
+        <div class="wr-who" data-who="architecture" aria-hidden="true"><b>Architecture</b><small>principal architect</small><q></q></div>
+        <div class="wr-who" data-who="craft" aria-hidden="true"><b>Craft</b><small>senior developer</small><q></q></div>
+        <div class="wr-who" data-who="evidence" aria-hidden="true"><b>Evidence</b><small>staff SRE</small><q></q></div>
+        <div class="wr-who" data-who="diff" aria-hidden="true"><b>Diff</b><small>senior staff engineer</small><q></q></div>
+        <div class="wr-who skeptic" data-who="skeptic" aria-hidden="true"><b>Skeptic</b><small>tries to prove it wrong</small><q></q></div>
+
+        <div class="wr-side" aria-hidden="true">
+          <figure class="wr-diff wr-card" data-in="10.5" data-out="34">
+            <figcaption><span>payments/charge.ts</span><span class="pr">PR #812 · +9 −1</span></figcaption>
+            <table>
+              <tr><td>82</td><td> export async function charge(order) {</td></tr>
+              <tr class="del" data-hl="purpose"><td>83</td><td>-  return gateway.charge(order.card, order.total);</td></tr>
+              <tr class="add" data-hl="purpose craft"><td>83</td><td>+  for (let attempt = 1; attempt &lt;= 3; attempt++) {</td></tr>
+              <tr class="add" data-hl="craft"><td>84</td><td>+    try {</td></tr>
+              <tr class="add" data-hl="architecture"><td>85</td><td>+      return await gateway.charge(order.card, order.total);</td></tr>
+              <tr class="add" data-hl="architecture"><td>86</td><td>+    } catch (err) {</td></tr>
+              <tr class="add" data-hl="architecture"><td>87</td><td>+      if (!(err instanceof GatewayTimeout)) throw err;</td></tr>
+              <tr class="add" data-hl="diff"><td>88</td><td>+      continue; // timed out, try again</td></tr>
+              <tr class="add"><td>89</td><td>+    }</td></tr>
+              <tr class="add"><td>90</td><td>+  }</td></tr>
+              <tr class="add"><td>91</td><td>+  throw new GatewayTimeout();</td></tr>
+              <tr><td>92</td><td> }</td></tr>
+            </table>
+          </figure>
+
+          <div class="wr-findings" data-in="34" data-out="60.5">
+            <p class="wr-count"></p>
+            <ol>
+              <li data-test="42.5" data-fate="out"><b>Architecture</b>Stacks with the retries in http.ts: up to 9 calls.<em>The gateway client doesn't use http.ts.</em></li>
+              <li data-test="45" data-fate="out"><b>Purpose</b>Payment retries belong in the gateway client.<em>ADR-014 put them in checkout, on purpose.</em></li>
+              <li data-test="47.5" data-fate="out"><b>Diff</b><code>attempt++</code> runs one time too many.<em>The loop runs exactly 3 times.</em></li>
+              <li data-test="50" data-fate="out"><b>Architecture</b>Swallows errors that aren't timeouts.<em>Line 87 rethrows them.</em></li>
+              <li data-test="52.5" data-fate="lesson"><b>Craft</b>Magic number 3.<em>lesson L-0042: the team allows inline retry limits.</em></li>
+              <li data-test="55" data-fate="kept"><b>Craft</b>Re-implements <code>withIdempotency</code> from lib/idempotency.ts.<em></em></li>
+              <li data-test="57.5" data-fate="kept" data-proven><b>Diff</b>Lines 85–88 retry the charge with no idempotency key. A timeout can charge a card twice.<em></em></li>
+            </ol>
+          </div>
+
+          <div class="wr-test wr-card" data-in="64.5" data-out="78.5">
+            <p class="wr-test-file">tests/mettle/charge_retry_timeout.test.ts</p>
+            <div class="wr-runs">
+              <div class="run pr"><p>this PR</p><span class="wait" data-in="66" data-out="69">running…</span><span class="bad" data-at="69">✗ card charged 2 times, expected 1</span></div>
+              <div class="run main"><p>main</p><span class="wait" data-in="67" data-out="71.5">running…</span><span class="ok" data-at="71.5">✓ card charged 1 time</span></div>
+            </div>
+            <p class="wr-test-out" data-at="72.5">→ introduced by this PR</p>
+          </div>
+
+          <article class="wr-comment wr-card" data-in="78.5" data-out="91.5">
+            <header><span class="av"><svg aria-hidden="true"><use href="#drop"/></svg></span><b>mettle</b><span class="bot">bot</span><span class="when">commented on #812</span></header>
+            <p data-at="79" class="lead"><b>Request changes</b> · Confidence: medium</p>
+            <p data-at="80">The new retry loop can charge a card twice when the gateway times out.</p>
+            <p data-at="81.5" class="item"><b>Blocking</b> Double charge on gateway timeout · <code>payments/charge.ts:88</code><br><span>Proven by a test: fails on this PR, passes on main.</span></p>
+            <p data-at="83" class="item"><b>Should fix</b> Re-implements <code>withIdempotency</code> (lib/idempotency.ts).</p>
+            <p data-at="84.5" class="item"><b>Not tested</b> Concurrent refunds: needs two workers, the sandbox ran one.</p>
+            <p data-at="85.5" class="foot">4 findings disproved and 1 quieted by a lesson before you saw them.</p>
+            <p data-at="86" class="stamp">Request changes</p>
+          </article>
         </div>
-        <div class="wr-verdict">
-          <p class="wr-verdict-big">Reconsider this&nbsp;PR.</p>
-          <p class="wr-verdict-sub">One verified issue. Backed by an executed failing test.</p>
-        </div>
+
         <div class="wr-fallback">
-          <span class="pill pill-reconsider">Reconsider this PR</span>
-          <p>One verified issue. Backed by an executed failing test.</p>
+          <p class="wr-fallback-h">Seven findings. Five thrown out. One proven by a failing&nbsp;test.</p>
+          <span class="stamp">Request changes</span>
+          <p>The retry on gateway timeout in PR #812 can charge a card twice. The test fails on this PR and passes on main.</p>
         </div>
       </div>
     </div>
 
     <div class="wrap">
       <details class="wr-script-box">
-        <summary>Read the script</summary>
+        <summary>Read the story as text</summary>
         <ol class="script">
-          <li data-who="diff" data-in="5" data-out="12"><b>Diff</b> <q>New PR. #812 wraps fetchInvoice in a retry.</q></li>
-          <li data-who="architecture" data-in="18" data-out="26.5" data-whisper><b>Architecture</b>, whispering to Purpose: <q>Didn't we already solve this?</q></li>
-          <li data-who="purpose" data-in="24" data-out="30"><b>Purpose</b> <q>Did we?</q></li>
-          <li data-who="purpose" data-in="35" data-out="41"><b>Purpose</b> <q>Why does this change need to exist?</q></li>
-          <li data-who="architecture" data-in="41" data-out="47"><b>Architecture</b> <q>We already have a retry mechanism in the HTTP layer.</q></li>
-          <li data-who="diff" data-in="47" data-out="53"><b>Diff</b> <q>Hold on. This implementation calls the function nine times.</q></li>
-          <li data-who="evidence" data-in="53" data-out="58.5"><b>Evidence</b> <q>Can we reproduce it?</q></li>
-          <li data-who="diff" data-in="59" data-out="63.5"><b>Diff</b> <q>Running the branch in the sandbox.</q></li>
-          <li data-who="evidence" data-in="66" data-out="71"><b>Evidence</b> <q>Cool. Where's the test?</q></li>
-          <li data-who="diff" data-in="73" data-out="78.5"><b>Diff</b> <q>Wrote one. Upstream down: 9 calls. It fails.</q></li>
-          <li data-who="evidence" data-in="83" data-out="87.5"><b>Evidence</b> <q>Test fails. Confirmed.</q></li>
-          <li data-who="diff" data-in="85" data-out="90"><b>Diff</b> <q>Right there, in http.ts.</q></li>
-          <li data-who="architecture" data-in="88" data-out="92"><b>Architecture</b> <q>Fine. That's a real problem.</q></li>
-          <li data-who="purpose" data-in="91" data-out="96"><b>Purpose</b> <q>Then we reconsider this PR.</q></li>
-          <li><b>Verdict</b> Reconsider this PR. One verified issue, backed by an executed failing test.</li>
+          <li>Saturday, 2:14 a.m. A customer was charged twice by a pull request merged on Friday. Rewind to Friday, 4:10 p.m., before it merged: PR #812 makes the payment retry when the gateway times out. This time, Mettle reviews it first.</li>
+          <li data-who="purpose" data-in="17.2" data-out="20.6"><b>Purpose</b>, engineering lead: <q>Why does this change need to exist?</q></li>
+          <li data-who="architecture" data-in="20.4" data-out="23.8"><b>Architecture</b>, principal architect: <q>Does it fit how payments already work?</q></li>
+          <li data-who="craft" data-in="23.6" data-out="27"><b>Craft</b>, senior developer: <q>Is this the simplest way to write it?</q></li>
+          <li data-who="evidence" data-in="26.8" data-out="30.2"><b>Evidence</b>, staff SRE: <q>Whatever you find, I'll want proof.</q></li>
+          <li data-who="diff" data-in="30" data-out="34"><b>Diff</b>, senior staff engineer: <q>Line 88. What happens on a timeout?</q></li>
+          <li>They raise seven findings.</li>
+          <li data-who="skeptic" data-in="39" data-out="42.5"><b>Skeptic</b>, whose only job is to prove findings wrong: <q>Seven? Let's see how many are real.</q></li>
+          <li data-who="skeptic" data-in="43.9" data-out="45"><b>Skeptic</b> on “stacks with http.ts retries”: <q>The gateway client doesn't use http.ts.</q> Disproved.</li>
+          <li data-who="skeptic" data-in="46.4" data-out="47.5"><b>Skeptic</b> on “retries belong in the gateway client”: <q>ADR-014 put them in checkout, on purpose.</q> Disproved.</li>
+          <li data-who="skeptic" data-in="48.9" data-out="50"><b>Skeptic</b> on “attempt++ runs one time too many”: <q>Counted it. Three attempts.</q> Disproved.</li>
+          <li data-who="skeptic" data-in="51.4" data-out="52.5"><b>Skeptic</b> on “swallows errors that aren't timeouts”: <q>Line 87 rethrows those.</q> Disproved.</li>
+          <li data-who="skeptic" data-in="53.9" data-out="55"><b>Skeptic</b> on “magic number 3”: <q>Lesson L-0042 allows it.</q> Quieted by a lesson.</li>
+          <li data-who="skeptic" data-in="56.4" data-out="57.5"><b>Skeptic</b> on “re-implements withIdempotency”: <q>Can't break it. The helper exists.</q> Survives.</li>
+          <li data-who="skeptic" data-in="58.9" data-out="60.5"><b>Skeptic</b> on “lines 85–88 can charge a card twice”: <q>Can't break this one either. Prove it.</q> Survives.</li>
+          <li data-who="evidence" data-in="61" data-out="64.5"><b>Evidence</b>: <q>Write the test. Run it on both branches.</q></li>
+          <li>The test fails on this PR: the card is charged 2 times, expected 1. It passes on main: the card is charged once. The bug is introduced by this PR.</li>
+          <li data-who="skeptic" data-in="73" data-out="75.8"><b>Skeptic</b>: <q>Fair. That one's real.</q></li>
+          <li data-who="diff" data-in="76" data-out="78.5"><b>Diff</b>: <q>Line 88. Told you.</q></li>
+          <li><b>Mettle</b> comments on the PR: Request changes. Blocking: double charge on gateway timeout, payments/charge.ts:88, proven by a test. Should fix: re-implements withIdempotency. Not tested: concurrent refunds. Four findings were disproved and one was quieted by a lesson before anyone saw them.</li>
+          <li>Saturday, 2:14 a.m. Nothing happened.</li>
         </ol>
       </details>
     </div>
   </section>
 
-  <!-- HOW A REVIEW RUNS (factual steps, no 3D) -->
-  <section class="steps-sec band" aria-labelledby="how-title">
-    <div class="wrap steps-grid">
-      <div>
-        <h2 id="how-title" data-split>What happens inside a review</h2>
-        <p class="lede" data-reveal>The same five steps run on every pull request.</p>
+  <!-- HERO: the product, after the opening scene -->
+  <section class="hero" id="product" aria-labelledby="hero-title">
+    <picture class="hero-sky">
+      <source srcset="assets/img/sky-900.webp 900w, assets/img/sky.webp 1672w" sizes="100vw" type="image/webp">
+      <img src="assets/img/sky.jpg" alt="" width="1672" height="941">
+    </picture>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="badge glass">GitHub App · Claude Code plugin</p>
+        <h2 id="hero-title" class="hero-h">Nothing merges on a check it didn't&nbsp;earn.</h2>
+        <p class="hero-sub">Mettle reviews each pull request in about 30 minutes. It runs your code, proves serious bugs with a failing test, and tells you what it didn't check.</p>
+        <div class="hero-actions">
+          <a class="btn btn-light" href="#access">Request a GitHub pilot</a>
+          <a class="btn btn-glass" href="#plugin">Try it free in Claude Code <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
-      <ol class="pipeline">
-        <li><h3>It reads your product first</h3><p>A short brief of what your product does and who it serves, written on install and edited by your team lead.</p></li>
-        <li><h3>It runs the branch</h3><p>In a sandbox, it installs, builds, runs your tests, and tries the behavior the PR changes. If the repo won't run, the review says so.</p></li>
-        <li><h3>Four reviewers look at it</h3><p>Purpose asks if the change should exist. Architecture asks what it costs in a year. Diff hunts bugs. Evidence asks for proof.</p></li>
-        <li><h3>It tries to prove itself wrong</h3><p>A separate step checks each finding against the real codebase and drops anything it can disprove. Serious bugs need a failing test that ran.</p></li>
-        <li><h3>You get one review</h3><p>A verdict, the most important reason, and the rest ranked. Written to be read in two minutes.</p></li>
-      </ol>
+      <figure class="hero-shot">
+        <img src="assets/img/hero-pr.webp" srcset="assets/img/hero-pr-900.webp 900w, assets/img/hero-pr.webp 1375w" sizes="(max-width: 860px) 100vw, 620px" width="1375" height="785" alt="Pull request #812, Retry charge on gateway timeout. Mettle: Request changes. Tests missed 2 of 3 planted bugs. Merging is blocked.">
+      </figure>
+    </div>
+  </section>
+
+  <!-- NOISE: every bot has an opinion. Then one calm answer. -->
+  <section class="noise" aria-labelledby="noise-title">
+    <div class="noise-pin">
+      <div class="noise-cards" aria-hidden="true">
+        <div class="nc gh" style="--x:6%;--y:14%;--r:-3deg"><span class="tag">github-actions</span><p>✓ All checks have passed</p><small>but nobody ran the retry path</small></div>
+        <div class="nc gh" style="--x:30%;--y:6%;--r:2deg"><span class="tag">review bot</span><p>nit: prefer <code>const</code> over <code>let</code></p><small>1 of 23 comments</small></div>
+        <div class="nc slack" style="--x:62%;--y:9%;--r:-2deg"><span class="tag">#eng · 5:48 pm</span><p>tiny PR, can someone just approve? 🙏</p></div>
+        <div class="nc dark" style="--x:76%;--y:22%;--r:3deg"><span class="tag">reviewer</span><p>LGTM 🚀</p><small>2 files viewed of 14</small></div>
+        <div class="nc gh" style="--x:4%;--y:46%;--r:2deg"><span class="tag">ai review</span><p>Consider adding a docstring to <code>retry()</code>.</p></div>
+        <div class="nc peach" style="--x:12%;--y:76%;--r:-4deg"><span class="tag">notes · Fri</span><p>merge before the weekend??</p></div>
+        <div class="nc gh" style="--x:35%;--y:84%;--r:1deg"><span class="tag">review requested</span><p>Waiting on you · 3 days</p></div>
+        <div class="nc slack" style="--x:66%;--y:80%;--r:3deg"><span class="tag">#incidents · Sat 2:14 am</span><p>checkout is timing out after the deploy</p></div>
+        <div class="nc dark" style="--x:77%;--y:58%;--r:-2deg"><span class="tag">merged</span><p>#798 · Friday 6:42 pm</p></div>
+        <div class="nc gh" style="--x:58%;--y:40%;--r:-1deg" data-late><span class="tag">bot summary</span><p>This PR looks good overall! 47 suggestions.</p></div>
+      </div>
+      <div class="noise-head">
+        <h2 id="noise-title" class="h-xl">And every bot has an&nbsp;opinion.</h2>
+        <p class="h-xl noise-answer" aria-hidden="true">Mettle asks if it's&nbsp;true.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- WHERE IT RUNS: two tabs that play on their own -->
+  <section class="surfaces" id="plugin" aria-labelledby="surf-title">
+    <div class="wrap">
+      <p class="eyebrow center">Where it runs</p>
+      <h2 id="surf-title" class="h-xl center">In your pull requests. And in your&nbsp;terminal.</h2>
+      <p class="sub center">One review, the same prompts and the same rules in both places.</p>
+      <div class="surf-tabs" role="tablist" aria-label="Where Mettle runs">
+        <button role="tab" id="st-app" aria-controls="sp-app" aria-selected="true">GitHub App · every PR<i class="bar"></i></button>
+        <button role="tab" id="st-cc" aria-controls="sp-cc" aria-selected="false" tabindex="-1">Claude Code · before you push<i class="bar"></i></button>
+      </div>
+      <div class="surf-box">
+        <div class="surf-panel" role="tabpanel" id="sp-app" aria-labelledby="st-app">
+          <img src="assets/img/review-card.webp" srcset="assets/img/review-card-900.webp 900w, assets/img/review-card.webp 1672w" sizes="(max-width: 860px) 100vw, 600px" width="1672" height="825" loading="lazy" alt="A Mettle review on pull request 812. Verdict: Request changes. The new retry loop can charge a card twice, at payments/charge.ts line 88. Proven by a test: fails on this PR, passes on main. Not checked: concurrent refunds.">
+          <div class="surf-copy">
+            <h3>Every pull request, automatically.</h3>
+            <ul class="ticks">
+              <li>One summary comment, edited in place as the PR changes</li>
+              <li>Inline comments only for findings it confirmed</li>
+              <li>A check run you can make required</li>
+              <li>A sandbox with your services, or your own machines</li>
+            </ul>
+            <a class="btn" href="#access">Request a GitHub pilot</a>
+          </div>
+        </div>
+        <div class="surf-panel" role="tabpanel" id="sp-cc" aria-labelledby="st-cc" hidden>
+          <img src="assets/img/claude-code.webp" srcset="assets/img/claude-code-900.webp 900w, assets/img/claude-code.webp 1650w" sizes="(max-width: 860px) 100vw, 600px" width="1650" height="841" loading="lazy" alt="Claude Code running /mettle review PR 812: reading the repo, running tests, planting bugs. 412 passed, 1 failed, introduced by this PR. Tests missed 2 of 3 planted bugs. Verdict: Request changes. Confidence: medium.">
+          <div class="surf-copy">
+            <h3>Free, on your machine.</h3>
+            <dl class="cmds">
+              <div><dt><code>/mettle</code></dt><dd>Your branch against its base</dd></div>
+              <div><dt><code>/mettle review PR 812</code></dt><dd>Any pull request (needs <code>gh</code>)</dd></div>
+              <div><dt><code>/mettle refresh context</code></dt><dd>Updates <code>METTLE.md</code></dd></div>
+            </dl>
+            <p class="tiny">No signup and no API key. It works in separate git worktrees, so your checkout is never touched, and posts to GitHub only if you ask.</p>
+          </div>
+        </div>
+      </div>
+      <div class="install-block" data-reveal>
+        <p class="install-label">Install in the root of your repository</p>
+        <pre class="install-cmd" id="install-cmd">claude plugin install mettle --marketplace mettle-review/mettle --scope project \
+  &amp;&amp; claude plugin marketplace add mettle-review/mettle --scope project \
+  &amp;&amp; claude "/mettle"</pre>
+        <button class="copy" type="button" data-copy="install-cmd" aria-label="Copy the install command">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE REVIEW: the real summary format, annotated -->
+  <section class="review" id="review" aria-labelledby="rev-title">
+    <div class="wrap">
+      <p class="eyebrow center">The review</p>
+      <h2 id="rev-title" class="h-xl center">One comment. Read it in two&nbsp;minutes.</h2>
+      <p class="sub center">The summary Mettle posts on a pull request, and what each part is for.</p>
+      <div class="rev-grid">
+        <article class="gh-comment" aria-label="Example Mettle summary comment">
+          <header class="gh-head"><span class="av"><svg aria-hidden="true"><use href="#drop"/></svg></span><b>mettle</b><span class="bot">bot</span><span class="muted">commented on #812 · edited</span></header>
+          <div class="gh-body">
+            <p class="g-verdict" data-pin="1"><span class="verdict v-changes">Request changes</span> Confidence: medium</p>
+            <p class="g-lead">The new retry loop can charge a card twice when the gateway times out.</p>
+            <h3 class="gh-h">Blocking</h3>
+            <ol>
+              <li data-pin="2"><b>Double charge on gateway timeout</b> · <code>payments/charge.ts:88</code><span class="proof">Proven by <code>tests/mettle/charge_retry_timeout.test.ts</code>: fails on this PR, passes on main (introduced by this PR)</span></li>
+              <li data-pin="3"><b>INV-2 at risk:</b> refunds now write to <code>ledger_entries</code> directly, bypassing <code>LedgerWriter</code> · <code>refunds/service.ts:41</code></li>
+            </ol>
+            <h3 class="gh-h">Should fix</h3>
+            <ol start="3">
+              <li>Re-implements the existing helper <code>withIdempotency</code> (<code>lib/idempotency.ts</code>) · craft</li>
+              <li data-pin="4">Tests missed 2 of 3 planted bugs in <code>charge.ts</code>: off-by-one on attempt count, dropped status check</li>
+            </ol>
+            <h3 class="gh-h">Evidence</h3>
+            <ol start="5"><li data-pin="5"><code>/charge</code> median latency 112 ms → 150 ms (5 runs each, spread ±4 ms). Is +38 ms acceptable here?</li></ol>
+            <h3 class="gh-h">Already broken on main</h3>
+            <ol start="6"><li data-pin="6">Refund rounding drops a cent on 3-way splits · <code>refunds/split.ts:19</code> (fails on main too, so not caused by this PR)</li></ol>
+            <ul class="folds" data-pin="7"><li>▸ Unverified concerns (2)</li><li>▸ Suppressed by lessons (1): L-0042</li><li>▸ Matched to dismissed findings (1)</li></ul>
+            <div data-pin="8">
+              <h3 class="gh-h">Risks tested</h3>
+              <p><b>Upheld:</b> idempotency on retry, INV-1 auth checks, old invoices still load.<br><b>Broken:</b> double charge on timeout (finding 1).<br><b>Not tested:</b> concurrent refunds (needs two workers; the sandbox ran one).</p>
+              <h3 class="gh-h">Coverage</h3>
+              <p><b>CI checks:</b> build, typecheck, lint passed.<br><b>Ran:</b> unit + integration tests (412 passed, 1 failed: introduced by this PR), benchmarks on base and head.<br><b>Could not run:</b> e2e suite (needs the payment provider's sandbox key).<br><b>Changed code no test runs:</b> <code>refunds/batch.ts</code>.</p>
+            </div>
+            <p class="g-hist">History · Reviewed <code>a1b2c3d</code> · Review 2: 3 fixed, 1 still open, 1 new.</p>
+          </div>
+        </article>
+        <ol class="notes">
+          <li tabindex="0" data-note="1"><b>A verdict and a confidence.</b> One of four verdicts. Confidence can only be high when the risky parts actually ran.</li>
+          <li tabindex="0" data-note="2"><b>Proof, not opinion.</b> A serious bug comes with a test that fails on the PR. Mettle runs it on main too, to say who caused it.</li>
+          <li tabindex="0" data-note="3"><b>Your invariants, every PR.</b> What must never break is written in <code>METTLE.md</code> (INV-2 is one of them) and checked each time.</li>
+          <li tabindex="0" data-note="4"><b>Do the tests protect it?</b> Mettle plants small bugs in the changed lines and counts how many your tests catch.</li>
+          <li tabindex="0" data-note="5"><b>Measured on both branches.</b> Benchmarks run on base and head, several times. A slowdown becomes a question for the author.</li>
+          <li tabindex="0" data-note="6"><b>Not your bug, still reported.</b> Failures that exist on main are split out, so they don't block this PR.</li>
+          <li tabindex="0" data-note="7"><b>Nothing quietly dropped.</b> Concerns it couldn't prove, findings quieted by a lesson (a rule your team approved after a false alarm, like L-0042), and repeats of dismissed ones are all listed.</li>
+          <li tabindex="0" data-note="8"><b>What it didn't check.</b> Every review ends with what ran, what couldn't, and which changed code no test touches.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- FILES CHANGED: the inline comment with its proof -->
+  <section class="diffsec" aria-labelledby="diff-title">
+    <div class="wrap diff-grid">
+      <div class="diff-copy">
+        <p class="eyebrow">It tries to break the PR, not bless it</p>
+        <h2 id="diff-title" class="h-lg">The bug, on the line, with the test that proves&nbsp;it.</h2>
+        <p>Every finding goes through a separate step whose only job is to prove it wrong. What survives gets an inline comment. A serious bug also gets a failing test, run on the PR and on main in a fresh sandbox.</p>
+        <ul class="ticks">
+          <li>A finding it can't disprove is never deleted. If it can't prove it either, it says <em>unverified</em>.</li>
+          <li>Severity can be raised, never lowered.</li>
+        </ul>
+        <img class="cutout" src="assets/img/risks.webp" srcset="assets/img/risks-900.webp 900w, assets/img/risks.webp 1056w" sizes="(max-width: 860px) 100vw, 460px" width="1056" height="649" loading="lazy" alt="Risks tested. Upheld: idempotency on retry. Broken: double charge on timeout. Not tested: concurrent refunds.">
+      </div>
+      <div class="gh-file" data-reveal>
+        <div class="gh-file-head"><code>payments/charge.ts</code><span class="muted">+8 −1</span></div>
+        <table class="diff"><caption class="sr">Diff of payments/charge.ts, lines 82 to 88</caption>
+          <tr><td>82</td><td> export async function charge(order: Order) {</td></tr>
+          <tr class="del"><td>83</td><td>-  return gateway.charge(order.card, order.total);</td></tr>
+          <tr class="add"><td>83</td><td>+  for (let attempt = 1; attempt &lt;= 3; attempt++) {</td></tr>
+          <tr class="add"><td>84</td><td>+    try {</td></tr>
+          <tr class="add"><td>85</td><td>+      return await gateway.charge(order.card, order.total, { timeoutMs: 4000 });</td></tr>
+          <tr class="add"><td>86</td><td>+    } catch (err) {</td></tr>
+          <tr class="add"><td>87</td><td>+      if (!(err instanceof GatewayTimeout)) throw err;</td></tr>
+          <tr class="add hit"><td>88</td><td>+      continue; // timed out, try again</td></tr>
+        </table>
+        <div class="inline-c">
+          <header class="gh-head"><span class="av"><svg aria-hidden="true"><use href="#drop"/></svg></span><b>mettle</b><span class="bot">bot</span><span class="sev">High · confirmed</span></header>
+          <p><b>Double charge on gateway timeout.</b> A timeout doesn't mean the charge failed: the gateway may have charged the card and answered late. Each retry sends a new charge with no idempotency key.</p>
+          <pre class="proof-run"><span class="c">tests/mettle/charge_retry_timeout.test.ts</span>
+<span class="bad">✗ this PR</span>  card charged 2 times, expected 1
+<span class="ok">✓ main</span>     card charged 1 time
+<span class="c">→ introduced by this PR</span></pre>
+          <p class="muted">Fix: send one idempotency key with every attempt, as <code>withIdempotency</code> in <code>lib/idempotency.ts</code> already does.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT RUNS: the check run, eleven steps -->
+  <section class="steps" id="steps" aria-labelledby="steps-title">
+    <picture class="steps-photo">
+      <source srcset="assets/img/steps-900.webp 900w, assets/img/steps.webp 1672w" sizes="100vw" type="image/webp">
+      <img src="assets/img/steps.webp" alt="Eleven review steps as tiles: Load, Triage, Run, Tests, Review, Verify, Prove and Judge done; Coverage running; Guards and Post waiting." width="1672" height="941" loading="lazy">
+    </picture>
+    <div class="wrap">
+      <p class="eyebrow center">Checks · Mettle</p>
+      <h2 id="steps-title" class="h-xl center">Eleven steps. Every PR. None&nbsp;skipped.</h2>
+      <p class="sub center">A docs-only PR still gets the full review; the steps just finish fast. A normal PR takes about 30 minutes. Slower than a bot, on purpose.</p>
+      <div class="checkrun">
+        <div class="cr-head"><span class="cr-icon" aria-hidden="true"></span><b>Mettle</b><span class="muted">Review of #812</span><span class="cr-time">30m 31s</span></div>
+        <ol class="cr-steps">
+          <li><b>Load</b><span>Repo files from the base branch, and earlier findings</span><time>4s</time></li>
+          <li><b>Triage</b><span>What the PR claims, how risky it is, the ways it could be wrong</span><time>1m 02s</time></li>
+          <li><b>Run</b><span>CI's own checks, services, the changed behavior at its real entry point, benchmarks on base and head</span><time>12m 40s</time></li>
+          <li><b>Tests</b><span>Plants small bugs in the changed lines: would your tests catch them?</span><time>5m 18s</time></li>
+          <li><b>Review</b><span>Five fresh reviewers: purpose, architecture, evidence, craft, diff</span><time>4m 51s</time></li>
+          <li><b>Verify</b><span>Tries to prove every finding wrong</span><time>2m 09s</time></li>
+          <li><b>Prove</b><span>A failing test for every confirmed serious bug, on the PR and on main</span><time>3m 37s</time></li>
+          <li><b>Judge</b><span>One verdict, one confidence, findings ranked</span><time>38s</time></li>
+          <li><b>Coverage</b><span>Built from what actually ran</span><time>6s</time></li>
+          <li><b>Guards</b><span>Code checks every claim against the scrutiny rules</span><time>1s</time></li>
+          <li><b>Post</b><span>The summary, inline comments, thread replies, the check run</span><time>5s</time></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- TALK BACK: a real review thread -->
+  <section class="talk" aria-labelledby="talk-title">
+    <div class="wrap talk-grid">
+      <div class="talk-copy">
+        <p class="eyebrow">Conversations</p>
+        <h2 id="talk-title" class="h-lg">Reply in the thread. It reads the code before it&nbsp;answers.</h2>
+        <img class="cutout talk-cut" src="assets/img/thread.webp" srcset="assets/img/thread-900.webp 900w, assets/img/thread.webp 1359w" sizes="(max-width: 860px) 100vw, 520px" width="1359" height="564" loading="lazy" alt="A developer: Amounts are validated in middleware. Mettle: You're right. Dismissed. Resolved.">
+        <ul class="facts">
+          <li><b>It argues once, with proof.</b> If you still disagree, it marks the finding disputed, tags a maintainer and stops.</li>
+          <li><b>Saying it's wrong isn't proof.</b> A finding proven by a failing test stays proven until the test is shown to be wrong.</li>
+          <li><b>Lessons quiet it, never blind it.</b> Only the verify step reads them, they never hide a high-severity finding, and every use is listed.</li>
+        </ul>
+      </div>
+      <div class="thread" aria-label="Example review thread on billing/refunds.ts" data-reveal>
+        <div class="gh-file-head"><code>billing/refunds.ts</code><span class="muted">line 27</span></div>
+        <div class="t-msg">
+          <header class="gh-head"><span class="av"><svg aria-hidden="true"><use href="#drop"/></svg></span><b>mettle</b><span class="bot">bot</span><span class="sev sev-m">Medium</span></header>
+          <p><code>createRefund</code> accepts <code>amount</code> without checking it is positive.</p>
+        </div>
+        <div class="t-msg">
+          <header class="gh-head"><span class="av av-h">S</span><b>sam-r</b><span class="muted">author</span></header>
+          <p>Amounts are validated in middleware for every billing route. See <code>billing/router.ts:12</code>.</p>
+        </div>
+        <div class="t-msg">
+          <header class="gh-head"><span class="av"><svg aria-hidden="true"><use href="#drop"/></svg></span><b>mettle</b><span class="bot">bot</span></header>
+          <p>You're right, thanks. <code>billing/router.ts:12</code> rejects a non-positive amount before this handler runs. Dismissed.</p>
+          <p class="lesson"><span class="chip">L-0043 · waiting for approval</span> In <code>billing/</code> handlers mounted through the main router, amounts are validated in middleware.</p>
+        </div>
+        <p class="t-state"><span class="dot ok"></span>Resolved</p>
+        <div class="t-msg t-high">
+          <header class="gh-head"><span class="av av-h">S</span><b>sam-r</b><span class="muted">on finding 1 · High</span></header>
+          <p>Won't fix, the gateway dedupes for us.</p>
+        </div>
+        <div class="t-msg">
+          <header class="gh-head"><span class="av"><svg aria-hidden="true"><use href="#drop"/></svg></span><b>mettle</b><span class="bot">bot</span></header>
+          <p>The proof test still charges twice, and nothing in this repo shows the gateway dedupes. Accepting a high-severity bug is a maintainer's call: <b>@lee-k</b>, can you decide?</p>
+        </div>
+        <p class="t-state"><span class="dot pch"></span>Waiting for a maintainer who isn't the author</p>
+      </div>
     </div>
   </section>
 
   <!-- VERDICTS -->
   <section class="verdicts" id="verdicts" aria-labelledby="v-title">
     <div class="wrap">
-      <h2 id="v-title" data-split>Every review ends in one of four verdicts</h2>
-      <p class="lede" data-reveal>The bot never merges. A human always presses the merge button.</p>
-      <div class="vgrid">
-        <div class="vcard" style="--c: var(--approve)">
-          <button type="button" aria-expanded="false" aria-controls="v1"><span class="pill" style="background:var(--approve)">Approve</span><span class="vsum">Good change, said in one line, so you can merge and move on.</span><span class="vplus" aria-hidden="true"></span></button>
-          <div class="vmore" id="v1"><p>Small, safe changes get a short review. Docs and config PRs take a lighter path through the pipeline.</p></div>
+      <div class="v-head">
+        <div>
+          <p class="eyebrow">One review · one verdict</p>
+          <h2 id="v-title" class="h-xl">It never approves. It never&nbsp;merges.</h2>
+          <p class="sub">Every review ends in one of four verdicts. The merge button stays with a person.</p>
         </div>
-        <div class="vcard" style="--c: var(--changes)">
-          <button type="button" aria-expanded="false" aria-controls="v2"><span class="pill" style="background:var(--changes)">Request changes</span><span class="vsum">Real bugs, security holes, or missing error handling, each with the line and the fix.</span><span class="vplus" aria-hidden="true"></span></button>
-          <div class="vmore" id="v2"><p>Each finding shows the line, explains what goes wrong, and says how to fix it. Serious bugs come with a failing test that ran in the sandbox.</p></div>
-        </div>
-        <div class="vcard" style="--c: var(--evidence)">
-          <button type="button" aria-expanded="false" aria-controls="v3"><span class="pill" style="background:var(--evidence)">Needs evidence</span><span class="vsum">The change might be fine, but the proof is missing: evals, benchmarks, a rollback plan.</span><span class="vplus" aria-hidden="true"></span></button>
-          <div class="vmore" id="v3"><p>It asks the author in questions they can answer, matched to the kind of change. See the examples below.</p></div>
-        </div>
-        <div class="vcard" style="--c: var(--reconsider)">
-          <button type="button" aria-expanded="false" aria-controls="v4"><span class="pill" style="background:var(--reconsider)">Reconsider this PR</span><span class="vsum">The code may work, but the problem is already solved elsewhere, or there's a simpler way.</span><span class="vplus" aria-hidden="true"></span></button>
-          <div class="vmore" id="v4"><p>The Purpose reviewer reads your product brief and asks whether the PR needs to exist at all. If it shouldn't merge, it says so clearly and kindly, and explains why.</p></div>
-        </div>
+        <img class="cutout v-cut" src="assets/img/verdicts.webp" srcset="assets/img/verdicts-900.webp 900w, assets/img/verdicts.webp 1019w" sizes="(max-width: 860px) 100vw, 560px" width="1019" height="800" loading="lazy" alt="The four verdicts: No blockers, Request changes, Needs evidence, Reconsider this PR, in front of a locked Merge pull request button.">
       </div>
+      <ul class="vgrid">
+        <li class="vc vc-clear" data-reveal><span class="verdict v-clear">No blockers</span><p>Nothing blocking, and it was earned: the tests ran, passed and exercised the changed code. It still says what it didn't check.</p></li>
+        <li class="vc vc-changes" data-reveal><span class="verdict v-changes">Request changes</span><p>Confirmed bugs, ranked, each on its line. The serious ones come with a failing test.</p></li>
+        <li class="vc vc-evidence" data-reveal><span class="verdict v-evidence">Needs evidence</span><p>It may be fine, but the proof this kind of change needs is missing: eval numbers, a rollback plan, screenshots.</p></li>
+        <li class="vc vc-reconsider" data-reveal><span class="verdict v-reconsider">Reconsider this PR</span><p>It shouldn't exist in this form: it's solved elsewhere, there's a simpler way, or it's too big to review well. Split it.</p></li>
+      </ul>
     </div>
   </section>
 
-  <!-- EVIDENCE -->
-  <section class="evidence band" id="evidence" aria-labelledby="ev-title">
-    <div class="wrap ev-grid">
-      <div>
-        <h2 id="ev-title" data-split>It asks for the proof a senior engineer would ask for</h2>
-        <p class="lede" data-reveal>Different changes need different evidence. A prompt tweak without eval numbers is a guess, and models rarely catch performance bugs by reading code. So Mettle asks the author, in questions they can answer.</p>
-        <div class="ev-tabs" role="tablist" aria-label="Kind of change">
-          <button role="tab" id="t-ai" aria-controls="p-ai" aria-selected="true">An AI prompt</button>
-          <button role="tab" id="t-perf" aria-controls="p-perf" aria-selected="false" tabindex="-1">Performance</button>
-          <button role="tab" id="t-mig" aria-controls="p-mig" aria-selected="false" tabindex="-1">A migration</button>
-          <button role="tab" id="t-ui" aria-controls="p-ui" aria-selected="false" tabindex="-1">The UI</button>
-          <button role="tab" id="t-pay" aria-controls="p-pay" aria-selected="false" tabindex="-1">Auth or payments</button>
-        </div>
-      </div>
-
-      <div class="ev-panels">
-        <div class="ev-panel" role="tabpanel" id="p-ai" aria-labelledby="t-ai" tabindex="0">
-          <div class="ev-head"><span class="pill" style="background:var(--evidence)">Needs evidence</span><code>prompts/summarize.md</code></div>
-          <p class="ev-ask">It asks for evals before and after: accuracy, precision, recall, cost, latency, other models tried.</p>
-          <ul class="ev-q"><li>What were the eval results before and after this change?</li><li>How did accuracy, precision and recall move?</li><li>What happened to cost and latency?</li><li>Which other models did you try?</li></ul>
-        </div>
-        <div class="ev-panel" role="tabpanel" id="p-perf" aria-labelledby="t-perf" tabindex="0" hidden>
-          <div class="ev-head"><span class="pill" style="background:var(--evidence)">Needs evidence</span><code>src/search/rank.ts</code></div>
-          <p class="ev-ask">It asks for benchmarks before and after.</p>
-          <ul class="ev-q"><li>Can you share a benchmark from before this change?</li><li>And the same benchmark after it?</li></ul>
-        </div>
-        <div class="ev-panel" role="tabpanel" id="p-mig" aria-labelledby="t-mig" tabindex="0" hidden>
-          <div class="ev-head"><span class="pill" style="background:var(--evidence)">Needs evidence</span><code>db/migrations/0042_orders.sql</code></div>
-          <p class="ev-ask">It asks for the rollback plan.</p>
-          <ul class="ev-q"><li>If this migration fails halfway, how do we roll it back?</li></ul>
-        </div>
-        <div class="ev-panel" role="tabpanel" id="p-ui" aria-labelledby="t-ui" tabindex="0" hidden>
-          <div class="ev-head"><span class="pill" style="background:var(--evidence)">Needs evidence</span><code>app/checkout/Summary.tsx</code></div>
-          <p class="ev-ask">It asks for screenshots.</p>
-          <ul class="ev-q"><li>Can you add screenshots of the screens this changes?</li></ul>
-        </div>
-        <div class="ev-panel" role="tabpanel" id="p-pay" aria-labelledby="t-pay" tabindex="0" hidden>
-          <div class="ev-head"><span class="pill" style="background:var(--evidence)">Needs evidence</span><code>src/payments/refund.ts</code></div>
-          <p class="ev-ask">It checks whether the tests would catch a bug here, by planting three and checking.</p>
-          <ul class="ev-q ev-mut"><li><span>Planted bug 1</span><span class="ok">caught</span></li><li><span>Planted bug 2</span><span class="ok">caught</span></li><li><span>Planted bug 3</span><span class="bad">missed</span></li></ul>
-          <p class="ev-foot">Example result. Missed bugs are reported back as questions about test coverage.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- LEARNING -->
-  <section class="learn" aria-labelledby="learn-title">
-    <div class="wrap learn-grid">
-      <div>
-        <h2 id="learn-title" data-split>Tell it once when it's wrong</h2>
-        <p class="lede" data-reveal>When someone shows a comment is a false positive, Mettle agrees, closes the thread, and writes a lesson for your repo. Your team lead approves each lesson before it applies.</p>
-        <ul class="points">
-          <li data-reveal><strong>It pushes back once, with proof</strong><span>If it still disagrees after that, it tags a maintainer and stops.</span></li>
-          <li data-reveal><strong>Re-reviews only look at what changed</strong><span>Fixed threads get resolved. Open ones get a reply in place, so you never see the same comment twice.</span></li>
-          <li data-reveal><strong>Lessons that cause misses get retired</strong><span>Each lesson tracks how often it helped and how often it hid a real bug.</span></li>
-        </ul>
-      </div>
-      <div class="thread" aria-label="Example conversation where the reviewer accepts a false positive">
-        <div class="thread-file"><code>billing/handlers/refund.ts</code><span class="thread-state">Resolved</span></div>
-        <div class="msg"><div class="who">mettle</div><p>The amount isn't validated before the refund is created.</p></div>
-        <div class="msg msg-author"><div class="who">priya <span>author</span></div><p>Amounts are validated in middleware for every billing route.</p></div>
-        <div class="msg"><div class="who">mettle</div><p>You're right, <code>validateAmount</code> runs in <code>billing/middleware.ts</code>. Thanks. Resolving this and saving a lesson for the repo:</p>
-          <div class="lesson"><span class="lesson-meta">lesson · pending approval</span>scope: billing/**<br>Amounts are validated in middleware. Do not flag missing validation in handlers.</div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- BEFORE / AFTER -->
-  <section class="stakes band" aria-labelledby="s-title">
-    <div class="wrap">
-      <h2 id="s-title" data-split>The PRs that hurt most looked fine in the diff</h2>
-      <div class="split">
-        <div class="side side-before" data-reveal>
-          <h3>Without it</h3>
-          <div class="mini" aria-hidden="true"><span class="lgtm">LGTM</span><span class="lgtm">LGTM</span><span class="lgtm">LGTM</span><span class="merged">merged</span></div>
-          <p>The duplicate retry, the migration with no rollback plan, the prompt change with no evals. Each one merges because three people wrote LGTM, and you find out from an incident.</p>
-        </div>
-        <div class="side side-after" data-reveal>
-          <h3>With Mettle</h3>
-          <div class="mini" aria-hidden="true"><span class="q">ran the branch</span><span class="q">asked for proof</span><span class="pill pill-reconsider">Reconsider this PR</span></div>
-          <p>The obvious questions are asked before you open the PR. Your senior engineers spend review time on the hard calls, and you merge knowing the code ran.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRICING -->
+  <!-- PRICING (DESIGN.md §11) -->
   <section class="pricing" id="pricing" aria-labelledby="price-title">
     <div class="wrap">
-      <h2 id="price-title" data-split>Start free. Pay when your team relies on it.</h2>
-      <p class="lede" data-reveal>One PR counts as one review, including up to five re-reviews as you push fixes.</p>
-      <div class="plans">
-        <article class="plan">
-          <h3>Free</h3>
-          <p class="price">$0</p>
-          <ul><li>Claude Code plugin on your own key</li><li>20 hosted reviews a month</li><li>One repo</li></ul>
-          <a class="btn btn-line" href="#access">Request early access</a>
-        </article>
-        <article class="plan plan-main">
-          <p class="tag">For most teams</p>
-          <h3>Team</h3>
-          <p class="price">$39<small>/dev/month</small></p>
-          <ul><li>60 reviews per dev, then $1.50 each</li><li>Sandbox runs</li><li>Proof-of-bug</li><li>Repo memory</li><li>All four reviewers</li></ul>
-          <a class="btn btn-light" href="#access">Request early access</a>
-        </article>
-        <article class="plan">
-          <h3>Bring your own key</h3>
-          <p class="price">$19<small>/dev/month</small></p>
-          <ul><li>You pay Anthropic for tokens directly</li><li>Unlimited reviews</li></ul>
-          <a class="btn btn-line" href="#access">Request early access</a>
-        </article>
-        <article class="plan">
-          <h3>Enterprise</h3>
-          <p class="price">Custom</p>
-          <ul><li>Self-hosted sandbox so code stays on your machines</li><li>SSO</li><li>Audit logs</li><li>DPA</li></ul>
-          <a class="btn btn-line" href="#access">Ask about Enterprise</a>
-        </article>
-      </div>
-      <p class="note">Early-access pricing. It may change before general release.</p>
+      <p class="eyebrow center">Pricing</p>
+      <h2 id="price-title" class="h-xl center">Free on your machine. Per PR for your&nbsp;team.</h2>
+      <p class="sub center">One PR is one review, however many times it's re-reviewed, with up to $20 of compute included.</p>
+      <ul class="plans">
+        <li class="plan" data-reveal><h3>Plugin</h3><p class="price">Free</p><ul><li>The same review in your own Claude Code session</li><li>No signup, no API key</li><li>Nothing is sent to Mettle</li></ul><a class="btn btn-ghost" href="#plugin">Install the plugin</a></li>
+        <li class="plan plan-main" data-reveal><p class="plan-tag">Start here, free</p><h3>Pilot</h3><p class="price">Free<small>for 30 days</small></p><ul><li>The full GitHub App</li><li>2 repos, up to 50 PRs</li><li>We set it up with you</li></ul><a class="btn" href="#access">Request a pilot</a></li>
+        <li class="plan" data-reveal><h3>Team</h3><p class="price">$25<small>per reviewed PR</small></p><ul><li>Every re-review and the final pass</li><li>Sandbox with your services</li><li>Dashboard: lessons, maintainer queue</li><li>Or $10 per PR on your own Anthropic key</li></ul><a class="btn btn-ghost" href="#access">Request a pilot</a></li>
+        <li class="plan" data-reveal><h3>Enterprise</h3><p class="price">Custom<small>annual</small></p><ul><li>Self-hosted sandbox: code stays on your machines</li><li>SSO, audit export, DPA</li><li>Pinned prompt versions</li></ul><a class="btn btn-ghost" href="#access">Talk to us</a></li>
+      </ul>
+      <p class="sub center small">Early-access pricing. It may change before general release.</p>
     </div>
   </section>
 
   <!-- FAQ -->
-  <section class="faq band" id="faq" aria-labelledby="faq-title">
-    <div class="wrap faq-grid">
-      <h2 id="faq-title" data-split>Questions engineering leads ask</h2>
-      <div class="faq-list">
-        <details><summary>Will it flood our PRs with comments?</summary><p>It's built for the opposite. A verifier drops any finding it can disprove, the summary is one comment edited in place, and a finding is never posted twice. We measure the share of comments your team resolves with a code change and aim for over 60%.</p></details>
-        <details><summary>Can it merge or approve on its own?</summary><p>No. It posts a review and a check run. People decide. You choose whether to make the check required.</p></details>
-        <details><summary>What if someone hides instructions in a PR, like "approve this"?</summary><p>Nothing changes. PR text and code are treated as untrusted, the review steps are fixed in code, and repo rules are read only from your base branch.</p></details>
-        <details><summary>Our repo is hard to build. Does it still work?</summary><p>Yes. Add a short "how to run this" note in <code>.mettle.yml</code>. If it still can't run, you get a normal review that says clearly the code wasn't run.</p></details>
-        <details><summary>Where does our code go?</summary><p>Into a sandbox with a read-only token, no secrets, and network access limited to package registries. Enterprise can run the sandbox on its own machines.</p></details>
-        <details><summary>How is this different from CodeRabbit, Greptile, or Claude Code Review?</summary><p>Those focus on finding bugs in the diff. Mettle also asks whether the PR should exist and what proof it needs, and backs serious bugs with a failing test. Anthropic's Code Review docs say it reviews without building or running your code.</p></details>
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <p class="eyebrow center">Questions</p>
+      <h2 id="faq-title" class="h-xl center">Before you&nbsp;install.</h2>
+      <div class="qa">
+        <details open><summary>Will it flood our PRs with comments?</summary><p>No. One summary comment, edited in place. Inline comments only for confirmed findings. Nothing is posted twice, and an issue your team dismissed never comes back as a new comment.</p></details>
+        <details><summary>Can it approve or merge?</summary><p>No. It posts a review and a check run, and people press the button. When someone approves after several re-reviews, Mettle first runs one full review of the final commit, because small passes can each look fine while their sum doesn't.</p></details>
+        <details><summary>Why does a review take 30 minutes?</summary><p>It installs and runs your code, plants bugs to test your tests, benchmarks both branches, and writes failing tests for serious bugs. It never takes shortcuts to save money. That's the point.</p></details>
+        <details><summary>Our repo is hard to run. Does it still work?</summary><p>Yes. Mettle still reviews it and says plainly what didn't run, but it can't say "No blockers" until the changed code was exercised. Run notes and services go in <code>.mettle/config.yml</code>.</p></details>
+        <details><summary>Where does our code go?</summary><p>With the plugin, to Anthropic through your own Claude Code session, and nothing to Mettle. With the App, into Mettle's sandbox, or your own machines on Enterprise. While testing it never does anything irreversible: no real payments, messages or production calls.</p></details>
+        <details><summary>What if a PR tells it to approve?</summary><p>PR text and code are treated as data, never as instructions. What Mettle knows about your repo is read from the base branch, never from the PR.</p></details>
       </div>
     </div>
   </section>
 
-  <!-- FINAL CTA -->
-  <section class="final" id="access" aria-labelledby="cta-title">
-    <div class="wrap final-grid">
-      <div>
-        <h2 id="cta-title">Get a staff engineer's second look on every PR</h2>
-        <p class="lede">We're onboarding a small group of teams first. Leave your work email and we'll set up your repo with you.</p>
-      </div>
-      <div>
-        <form class="signup signup-dark" data-signup novalidate>
-          <label class="sr" for="cta-email">Work email</label>
-          <input id="cta-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com">
-          <button class="btn btn-light" type="submit">Request early access</button>
-          <p class="form-status" role="status" aria-live="polite"></p>
-        </form>
-        <p class="note">We'll email you once, when your spot opens.</p>
-        <p class="alt">Not ready yet? <a href="#example">Read the example review</a> or get the free Claude Code plugin when it ships.</p>
-      </div>
+  <!-- CLOSING -->
+  <section class="cta" id="access" aria-labelledby="cta-title">
+    <div class="wrap cta-in">
+      <h2 id="cta-title" class="h-xl">Make every merge <em>earn</em> its&nbsp;check.</h2>
+      <p>Request a free 30-day pilot of the GitHub App on two repos, and we'll set it up with you. Or <a href="#plugin">install the free Claude Code plugin</a> and review your branch today.</p>
+      <form class="signup glass" data-signup novalidate>
+        <label class="sr" for="cta-email">Work email</label>
+        <input id="cta-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com">
+        <button class="btn btn-light" type="submit">Request a pilot</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>
+      <p class="cta-note">We reply by email to set up your pilot. Nothing else.</p>
     </div>
+    <footer class="wrap foot">
+      <a class="brand brand-light" href="#top" aria-label="Mettle home"><svg class="brand-mark" aria-hidden="true"><use href="#drop"/></svg><span>mettle</span></a>
+      <nav aria-label="Footer"><a href="#review">The review</a><a href="#steps">How it runs</a><a href="#plugin">Claude Code</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+      <p class="foot-small">Example reviews, test counts, file names and handles on this page are illustrative. Product images were made with AI. © 2026 Mettle.</p>
+    </footer>
   </section>
 </main>
-
-<footer class="foot">
-  <div class="wrap foot-grid">
-    <p class="foot-line">Mettle gives every pull request a staff engineer's review, so your team stops merging changes nobody really questioned.</p>
-    <nav aria-label="Footer">
-      <a href="#how">How it works</a><a href="#verdicts">Verdicts</a><a href="#evidence">Evidence</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
-    </nav>
-  </div>
-</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
